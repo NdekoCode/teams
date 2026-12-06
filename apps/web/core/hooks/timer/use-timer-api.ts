@@ -15,7 +15,7 @@ import {
 import { findTimerPlans } from '@/core/lib/helpers/daily-plan-day';
 import { logErrorInDev } from '@/core/lib/helpers/error-message';
 import { shouldRetryQuery } from '@/core/lib/helpers/retry-utils';
-import { canRunTimerForState } from '@/core/lib/helpers/timer-policy';
+import { allowsStartWithoutTask, canRunTimerForState } from '@/core/lib/helpers/timer-policy';
 import { taskOnStartProject, timerStartProjectId } from '@/core/lib/helpers/team-default-project';
 import { errorReasonKeyOf } from '@/core/lib/utils/error-feedback';
 import { isSessionEnding } from '@/core/lib/auth/handle-unauthorized';
@@ -52,6 +52,7 @@ import {
 import { teamTasksState } from '@/core/stores/teams/team-tasks';
 import { teamTimerStatusState } from '@/core/stores/timer/team-timer-status';
 import { timerLabelsSavedState } from '@/core/stores/timer/timer-labels';
+import { currentOrganizationState } from '@/core/stores/user/user-organizations';
 import { ETaskStatusName } from '@/core/types/generics/enums/task';
 import { ETimeLogSource } from '@/core/types/generics/enums/timer';
 import { ILocalTimerStatus, ITimerStatus } from '@/core/types/interfaces/timer/timer-status';
@@ -372,7 +373,7 @@ export function useTimerApi({
 			description,
 			labelIds
 		}: {
-			taskId: string;
+			taskId?: string;
 			projectId?: string | null;
 			organizationTeamId?: string;
 			isBillable: boolean;
@@ -802,7 +803,10 @@ export function useTimerApi({
 
 			if (pageTask) setActiveTask(pageTask);
 
-			if (!taskIdToUse) {
+			// Read as the start runs, as the organization may have loaded since the button was drawn
+			const startsWithoutTask = !taskIdToUse;
+			const mayStartWithoutTask = allowsStartWithoutTask(store.get(currentOrganizationState));
+			if (startsWithoutTask && !mayStartWithoutTask) {
 				toast.warning(t('toasts.timer.NO_TASK'), { id: 'timer-no-task' });
 				return 'blocked';
 			}
@@ -832,7 +836,7 @@ export function useTimerApi({
 			}
 
 			updateLocalTimerStatus({
-				lastTaskId: taskIdToUse,
+				lastTaskId: taskIdToUse ?? null,
 				runnedDateTime: Date.now(),
 				running: true
 			});
