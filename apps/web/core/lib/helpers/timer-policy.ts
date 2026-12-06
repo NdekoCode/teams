@@ -13,11 +13,29 @@ interface TimerEligibilityState {
 	/** Whether the timer shows the run: the team-filtered status reads it as running */
 	isRunShown: boolean;
 	timerSource: ETimeLogSource | undefined;
+	/** The organization lets a start go without a task, see `allowsStartWithoutTask`. Left out, a task is required. */
+	allowsNoTask?: boolean;
+}
+
+/**
+ * Gauzy leaves the require-task switch to its clients, so this is the only place it holds a start. Only an
+ * organization read with the switch off lets a start go without a task: one not read yet, or an API without the
+ * switch, reads as requiring it.
+ */
+export function allowsStartWithoutTask(organization: { requireTask?: boolean | null } | null | undefined): boolean {
+	return organization?.requireTask === false;
+}
+
+function canStartWithoutTask(state: TimerEligibilityState): boolean {
+	if (state.hasActiveTask) return false;
+	if (state.isTimerRunning) return false;
+	return state.allowsNoTask === true;
 }
 
 export function canRunTimerForState(state: TimerEligibilityState): boolean {
 	if (!state.isEmailVerified) return false;
 	if (state.hasActiveTask && !state.isActiveTaskClosed) return true;
+	if (canStartWithoutTask(state)) return true;
 	// A run the timer shows can be stopped without an active task, which a reload leaves empty when the run's task is
 	// in another project of the team (#5122)
 	if (state.isRunShown) return true;

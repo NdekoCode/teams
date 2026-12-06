@@ -1,4 +1,5 @@
 import {
+	allowsStartWithoutTask,
 	canRunTimerForState,
 	canTrackTask,
 	getTimerAction,
@@ -65,6 +66,67 @@ describe('timer action eligibility', () => {
 		it('keeps it out of reach when the timer does not show it (another team)', () => {
 			expect(canRunTimerForState({ ...teamsRunWithoutTask, isRunShown: false })).toBe(false);
 		});
+
+		it('keeps a run the timer does not show out of reach when a start without a task is allowed', () => {
+			expect(canRunTimerForState({ ...teamsRunWithoutTask, isRunShown: false, allowsNoTask: true })).toBe(false);
+		});
+
+		it('still allows stopping a run the timer shows, whatever the organization says', () => {
+			expect(canRunTimerForState({ ...teamsRunWithoutTask, isRunShown: true, allowsNoTask: false })).toBe(true);
+			expect(canRunTimerForState({ ...teamsRunWithoutTask, isRunShown: true, allowsNoTask: true })).toBe(true);
+		});
+	});
+
+	describe('with no active task and a stopped timer', () => {
+		const stoppedWithoutTask = {
+			isEmailVerified: true,
+			hasActiveTask: false,
+			isActiveTaskClosed: false,
+			isTimerRunning: false,
+			isRunShown: false,
+			timerSource: undefined
+		};
+
+		it.each([
+			['the organization lets a start go without a task', true, true],
+			['the organization requires a task', false, false],
+			['the organization is not known yet', undefined, false]
+		])('when %s', (_case, allowsNoTask, canRun) => {
+			expect(canRunTimerForState({ ...stoppedWithoutTask, allowsNoTask })).toBe(canRun);
+		});
+
+		it('still needs a verified email', () => {
+			const unverified = { ...stoppedWithoutTask, isEmailVerified: false, allowsNoTask: true };
+
+			expect(canRunTimerForState(unverified)).toBe(false);
+		});
+	});
+
+	it('keeps a closed active task out of reach, whatever the organization allows', () => {
+		const closedActiveTask = {
+			isEmailVerified: true,
+			hasActiveTask: true,
+			isActiveTaskClosed: true,
+			isTimerRunning: false,
+			isRunShown: false,
+			timerSource: undefined
+		};
+
+		expect(canRunTimerForState({ ...closedActiveTask, allowsNoTask: true })).toBe(false);
+	});
+});
+
+describe('allowsStartWithoutTask', () => {
+	it('lets a start go without a task only for an organization whose require-task switch is off', () => {
+		expect(allowsStartWithoutTask({ requireTask: false })).toBe(true);
+		expect(allowsStartWithoutTask({ requireTask: true })).toBe(false);
+	});
+
+	it('reads an organization not loaded, or without the switch, as requiring a task', () => {
+		expect(allowsStartWithoutTask(null)).toBe(false);
+		expect(allowsStartWithoutTask(undefined)).toBe(false);
+		expect(allowsStartWithoutTask({})).toBe(false);
+		expect(allowsStartWithoutTask({ requireTask: null })).toBe(false);
 	});
 });
 
