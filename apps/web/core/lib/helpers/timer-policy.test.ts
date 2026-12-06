@@ -280,6 +280,42 @@ describe('getTimerAction', () => {
 			expect(getTimerAction(required())).toEqual({ type: 'SHOW_MODAL', modal: 'TASKS_ESTIMATION_HOURS' });
 		});
 
+		describe('for a start with no task', () => {
+			const withoutTask = { hasActiveTask: false, isActiveTaskPlanned: false };
+
+			it('asks for a plan when there is none for today, as it does with a task', () => {
+				expect(getTimerAction(required({ ...withoutTask, hasPlan: false }))).toEqual({
+					type: 'SHOW_MODAL',
+					modal: 'SUGGEST_DAILY_PLAN'
+				});
+			});
+
+			it('has no task to hold back once today has a plan', () => {
+				expect(getTimerAction(required(withoutTask))).toEqual({
+					type: 'SHOW_MODAL',
+					modal: 'TASKS_ESTIMATION_HOURS'
+				});
+			});
+
+			it('starts once every plan prompt was seen and the plan is estimated', () => {
+				const seenEverything = {
+					hasSeenSuggestionModalToday: true,
+					hasSeenEstimateHoursModalToday: true,
+					hasSeenPlanEstimateHoursModalToday: true
+				};
+				const state = required({ ...withoutTask, ...seenEverything });
+
+				expect(getTimerAction(state)).toEqual({ type: 'START_TIMER' });
+			});
+
+			it('still holds back an active task that the plan leaves out', () => {
+				expect(getTimerAction(required({ hasActiveTask: true, isActiveTaskPlanned: false }))).toEqual({
+					type: 'SHOW_MODAL',
+					modal: 'ENFORCE_PLAN'
+				});
+			});
+		});
+
 		it('keeps asking for estimates and hours while the plan lacks them', () => {
 			const seenEverything = {
 				hasSeenSuggestionModalToday: true,
