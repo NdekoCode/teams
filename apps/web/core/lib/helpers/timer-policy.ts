@@ -1,6 +1,7 @@
 import { STALE_TIMER_THRESHOLD } from '@/core/constants/config/constants';
 import { ETimeLogSource } from '@/core/types/generics/enums/timer';
 import { ITimeLog } from '@/core/types/interfaces/timer/time-log/time-log';
+import type { ITimerStatus } from '@/core/types/interfaces/timer/timer-status';
 import type { TDailyPlan } from '@/core/types/schemas/task/daily-plan.schema';
 
 // ==================== TYPES ====================
@@ -61,6 +62,16 @@ export function canTrackTask(
 		return true;
 	}
 	return isTaskInPlan(plan, taskId);
+}
+
+export function isRunWithoutTask(status: ITimerStatus | null | undefined): boolean {
+	if (!status?.running) {
+		return false;
+	}
+	if (!status.lastLog) {
+		return false;
+	}
+	return !status.lastLog.taskId;
 }
 
 export function isRunningTeamsLog(lastLog: ITimeLog | null | undefined): lastLog is ITimeLog {

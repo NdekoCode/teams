@@ -3,6 +3,7 @@ import {
 	canRunTimerForState,
 	canTrackTask,
 	getTimerAction,
+	isRunWithoutTask,
 	isStaleTeamsTimer,
 	type TimerPolicyState
 } from './timer-policy';
@@ -347,5 +348,23 @@ describe('getTimerAction', () => {
 				)
 			).toEqual({ type: 'START_TIMER' });
 		});
+	});
+});
+
+describe('isRunWithoutTask', () => {
+	it('is true for a run whose log names no task', () => {
+		expect(isRunWithoutTask({ running: true, lastLog: { taskId: null } } as never)).toBe(true);
+		expect(isRunWithoutTask({ running: true, lastLog: {} } as never)).toBe(true);
+	});
+
+	it('is false for a run on a task', () => {
+		expect(isRunWithoutTask({ running: true, lastLog: { taskId: 'task-1' } } as never)).toBe(false);
+	});
+
+	it('is false when nothing runs, or the run is not read', () => {
+		expect(isRunWithoutTask({ running: false, lastLog: { taskId: null } } as never)).toBe(false);
+		expect(isRunWithoutTask({ running: true } as never)).toBe(false);
+		expect(isRunWithoutTask(null)).toBe(false);
+		expect(isRunWithoutTask(undefined)).toBe(false);
 	});
 });
