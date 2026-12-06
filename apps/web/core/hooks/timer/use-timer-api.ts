@@ -16,7 +16,7 @@ import { findTimerPlans } from '@/core/lib/helpers/daily-plan-day';
 import { logErrorInDev } from '@/core/lib/helpers/error-message';
 import { shouldRetryQuery } from '@/core/lib/helpers/retry-utils';
 import { allowsStartWithoutTask, canRunTimerForState } from '@/core/lib/helpers/timer-policy';
-import { taskOnStartProject, timerStartProjectId } from '@/core/lib/helpers/team-default-project';
+import { billableSubjectOf, timerStartProjectId } from '@/core/lib/helpers/team-default-project';
 import { errorReasonKeyOf } from '@/core/lib/utils/error-feedback';
 import { isSessionEnding } from '@/core/lib/auth/handle-unauthorized';
 import {
@@ -815,10 +815,10 @@ export function useTimerApi({
 				return 'blocked';
 			}
 
-			const taskOnItsStartProject = taskOnStartProject(taskToUse, activeTeamRef.current);
+			const billableSubject = billableSubjectOf(taskToUse, activeTeamRef.current, mayStartWithoutTask);
 			let isBillableToUse: boolean;
 			try {
-				isBillableToUse = await resolveTimerBillable(taskOnItsStartProject);
+				isBillableToUse = await resolveTimerBillable(billableSubject);
 			} catch (error) {
 				// The task's project could not be read: a start without it would record billable time as non-billable
 				const reasonKey = errorReasonKeyOf(error) as DottedLanguageObjectStringPaths;
