@@ -89,6 +89,7 @@ import {
 	type TimerStartOutcome
 } from './timer-command-guard';
 import { useStopNotesWarning } from './use-stop-notes-warning';
+import { useAllowsStartWithoutTask } from './use-allows-start-without-task';
 import { useResolveTimerBillable } from './use-timer-billable';
 import { takePendingTimerStartNotes } from './use-timer-start-notes';
 
@@ -300,6 +301,7 @@ export function useTimerApi({
 	const { updateOrganizationTeamEmployeeActiveTask } = useOrganizationEmployeeTeams();
 	const { user, $user, refreshUserData } = useAuthenticateUser();
 	const meetsEmailVerification = useIsEmailVerificationSatisfied(user);
+	const allowsNoTask = useAllowsStartWithoutTask();
 	const stopStaleTeamsTimer = useStopStaleTeamsTimer();
 	const resolveTimerBillable = useResolveTimerBillable();
 	const warnWhenStopLostNotes = useStopNotesWarning();
@@ -479,14 +481,16 @@ export function useTimerApi({
 				isActiveTaskClosed: activeTeamTask?.status === ETaskStatusName.CLOSED,
 				isTimerRunning: !!timerStatus?.running,
 				isRunShown: !!filteredTimerStatus?.running,
-				timerSource: timerStatus?.lastLog?.source
+				timerSource: timerStatus?.lastLog?.source,
+				allowsNoTask
 			}),
 		[
 			meetsEmailVerification,
 			activeTeamTask,
 			timerStatus?.running,
 			filteredTimerStatus?.running,
-			timerStatus?.lastLog?.source
+			timerStatus?.lastLog?.source,
+			allowsNoTask
 		]
 	);
 
