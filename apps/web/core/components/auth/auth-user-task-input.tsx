@@ -82,7 +82,7 @@ export function AuthUserTaskInput({ className }: IClassName) {
 			<div className={ESTIMATE_ROW_CLASS_NAME}>
 				<div className="items-center mb-4 xl:flex lg:mb-0">
 					<span className="pr-2 font-normal text-muted-foreground">{t('common.ESTIMATE')}:</span>
-					<TaskEstimate _task={activeTeamTask} />
+					<TaskEstimate _task={activeTeamTask} useActiveTeamTaskByDefault={false} />
 				</div>
 
 				<div data-task-chips="" className={TASK_CHIPS_CLASS_NAME}>

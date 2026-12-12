@@ -1,8 +1,8 @@
 /** @jest-environment jsdom */
 import { render, screen } from '@testing-library/react';
-import { Provider, createStore } from 'jotai';
+import { Provider, createStore, useAtomValue } from 'jotai';
 
-import { timerStatusState } from '@/core/stores';
+import { activeTeamTaskState, timerStatusState } from '@/core/stores';
 import type { TTask } from '@/core/types/schemas/task/task.schema';
 import { AuthUserTaskInput } from './auth-user-task-input';
 
@@ -24,7 +24,20 @@ jest.mock('../tasks/task-input', () => ({
 	TaskInput: ({ task }: { task: TTask | null }) => <div data-testid="field">{task?.title ?? 'no task'}</div>
 }));
 jest.mock('../tasks/task-estimate', () => ({
-	TaskEstimate: ({ _task }: { _task: TTask | null }) => <div data-testid="estimate">{_task?.id ?? 'no task'}</div>
+	TaskEstimate: ({
+		_task,
+		useActiveTeamTaskByDefault = true
+	}: {
+		_task: TTask | null;
+		useActiveTeamTaskByDefault?: boolean;
+	}) => {
+		const activeTeamTask = useAtomValue(activeTeamTaskState);
+		let task = _task;
+		if (useActiveTeamTaskByDefault) {
+			task = _task || activeTeamTask;
+		}
+		return <div data-testid="estimate">{task?.id ?? 'no task'}</div>;
+	}
 }));
 jest.mock('../tasks/task-labels', () => ({
 	TaskLabels: ({ task }: { task: TTask | null }) => <div data-testid="labels">{task?.id ?? 'no task'}</div>
@@ -47,6 +60,7 @@ const stopped = { running: false };
 function renderCardDuring(timerStatus: object) {
 	const store = createStore();
 	store.set(timerStatusState, timerStatus as never);
+	store.set(activeTeamTaskState, restoredTask);
 	render(
 		<Provider store={store}>
 			<AuthUserTaskInput />
