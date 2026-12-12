@@ -6,8 +6,8 @@ import { useGetCurrentOrganization } from '@/core/hooks/auth/use-current-organiz
 import { activeTeamTaskState, timerStatusState } from '@/core/stores';
 
 /**
- * Reads the organization where Start needs its Require task switch: a timer read as stopped, with no active task. A
- * page load with a task to start does not read it (startup-performance.cy.ts).
+ * Reads the organization where Start needs its Require task switch: a timer read as stopped, with no active task.
+ * A page load that restores an active task still reads it once, as the timer status arrives before that task.
  */
 export function useReadStartWithoutTaskRule(): void {
 	const activeTeamTask = useAtomValue(activeTeamTaskState);
