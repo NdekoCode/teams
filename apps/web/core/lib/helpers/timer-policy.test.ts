@@ -5,6 +5,7 @@ import {
 	getTimerAction,
 	isRunWithoutTask,
 	isStaleTeamsTimer,
+	taskShownDuringRun,
 	type TimerPolicyState
 } from './timer-policy';
 import type { TDailyPlan } from '@/core/types/schemas/task/daily-plan.schema';
@@ -366,5 +367,25 @@ describe('isRunWithoutTask', () => {
 		expect(isRunWithoutTask({ running: true } as never)).toBe(false);
 		expect(isRunWithoutTask(null)).toBe(false);
 		expect(isRunWithoutTask(undefined)).toBe(false);
+	});
+});
+
+describe('taskShownDuringRun', () => {
+	const pickedTask = { id: 'task-1' };
+
+	it('shows no task during a run without a task', () => {
+		expect(taskShownDuringRun(pickedTask, { running: true, lastLog: { taskId: null } } as never)).toBeNull();
+	});
+
+	it.each([
+		['a run on a task', { running: true, lastLog: { taskId: 'task-1' } }],
+		['a stopped timer', { running: false, lastLog: { taskId: null } }],
+		['a status not read yet', null]
+	])('keeps the task during %s', (_case, status) => {
+		expect(taskShownDuringRun(pickedTask, status as never)).toBe(pickedTask);
+	});
+
+	it('has no task to keep when none is picked', () => {
+		expect(taskShownDuringRun(null, { running: false } as never)).toBeNull();
 	});
 });

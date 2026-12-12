@@ -74,6 +74,14 @@ export function isRunWithoutTask(status: ITimerStatus | null | undefined): boole
 	return !status.lastLog.taskId;
 }
 
+/** A run without a task shows none, whatever a task picked before the run still names. */
+export function taskShownDuringRun<T>(task: T | null, status: ITimerStatus | null | undefined): T | null {
+	if (isRunWithoutTask(status)) {
+		return null;
+	}
+	return task;
+}
+
 export function isRunningTeamsLog(lastLog: ITimeLog | null | undefined): lastLog is ITimeLog {
 	return !!lastLog?.isRunning && lastLog.source === ETimeLogSource.TEAMS;
 }
