@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { PDFDocument } from '@/core/components/pages/projects/export-formats/pdf';
 import { ProjectViewDataType } from './project-views';
 import moment from 'moment';
+import { shownDayOf } from '@/core/lib/utils/date-only';
 import { TOrganizationTeam } from '@/core/types/schemas';
 import { useState, Suspense } from 'react';
 import { ExportPDFSkeleton } from '@/core/components/common/skeleton/export-pdf-skeleton';
@@ -33,8 +34,8 @@ export function ProjectExportMenu(props: IProps) {
 				projectName: el?.project?.name || '-',
 				status: el?.status || '-',
 				archivedAt: el?.archivedAt ? moment(el.archivedAt).format('YYYY-MM-DD') : '-',
-				startDate: el?.startDate ? moment(el.startDate).format('YYYY-MM-DD') : '-',
-				endDate: el?.endDate ? moment(el.endDate).format('YYYY-MM-DD') : '-',
+				startDate: el?.startDate ? moment(shownDayOf(el.startDate)).format('YYYY-MM-DD') : '-',
+				endDate: el?.endDate ? moment(shownDayOf(el.endDate)).format('YYYY-MM-DD') : '-',
 				members: Array.isArray(el?.members)
 					? el.members.map((member) => member?.employee?.fullName || '').filter(Boolean)
 					: [],

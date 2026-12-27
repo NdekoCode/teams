@@ -126,7 +126,8 @@ export function realDateOf(date: StoredDate): Date | null {
 	if (isInvalid) {
 		return null;
 	}
-	const year = parsed.getFullYear();
+	// In UTC: west of it, the epoch is still 1969 on the reader's calendar
+	const year = parsed.getUTCFullYear();
 	const isEpoch = year === EPOCH_YEAR;
 	if (isEpoch) {
 		return null;
