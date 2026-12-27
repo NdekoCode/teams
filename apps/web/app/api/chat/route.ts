@@ -198,7 +198,7 @@ async function ownProviderResponse(config: ChatRequestConfig, prompt: ModelMessa
 	if (!files.ok) return NextResponse.json({ error: files.error }, { status: files.status });
 
 	const model = chatProvider.openai.chat(modelId);
-	const { stream } = streamFrom(model, files.messages, req.signal, chatCallSettingsOf(config));
+	const { stream } = streamFrom(model, files.messages, req.signal, chatCallSettingsOf(config, modelId));
 	return createUIMessageStreamResponse({ stream });
 }
 

@@ -61,6 +61,16 @@ describe('the settings of the request', () => {
 		expect(chatCallSettingsOf({ provider: 'openai' })).toEqual({ reasoning: 'none' });
 	});
 
+	it('follow the model of the request when the saved one stops while its files are read', () => {
+		const choice = { provider: 'openai', model: 'gpt-4o-mini' };
+		onDate(LAST_DAY);
+		const modelId = chatModelOf(choice);
+		onDate(STOPPED);
+
+		expect(chatCallSettingsOf(choice, modelId)).toEqual({});
+		expect(chatCallSettingsOf(choice)).toEqual({ reasoning: 'none' });
+	});
+
 	it.each([
 		['another model', { provider: 'openai', model: 'gpt-6.1-terra' }],
 		['another endpoint', { provider: 'custom', baseURL: 'https://llm.example.com/v1', model: 'gpt-6-luna' }]

@@ -130,8 +130,9 @@ async function proposeWithUserConfig(request: TEditorAssistRequest, signal: Abor
 	if (!chatProvider.ok) {
 		return 'invalid_base_url' as const;
 	}
-	const model = chatProvider.openai.chat(chatModelOf(config));
-	return proposeWith(model, request, signal, chatCallSettingsOf(config));
+	const modelId = chatModelOf(config);
+	const model = chatProvider.openai.chat(modelId);
+	return proposeWith(model, request, signal, chatCallSettingsOf(config, modelId));
 }
 
 /** Tells the editor whether the deployment has its own AI key, so it asks for the user's only when it does not. */

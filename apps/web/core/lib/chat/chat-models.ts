@@ -43,9 +43,11 @@ const PROVIDER_DEFAULTS = {} as const;
 /**
  * OpenAI's default for this model is to reason before it answers, and that reasoning counts in the output limit of
  * the request: a long answer could end before its first word. Other models keep their provider's own default.
+ * Takes the model the request asks for: worked out again here, it could be another one if the former default stopped
+ * in between.
  */
-export function chatCallSettingsOf(choice: ChatModelChoice) {
-	const isDefaultModel = chatModelOf(choice) === DEFAULT_CHAT_MODEL;
+export function chatCallSettingsOf(choice: ChatModelChoice, modelId = chatModelOf(choice)) {
+	const isDefaultModel = modelId === DEFAULT_CHAT_MODEL;
 	if (isDefaultModel && isServedByOpenAi(choice)) {
 		return WITHOUT_REASONING;
 	}
