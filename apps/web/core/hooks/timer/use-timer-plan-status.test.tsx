@@ -9,7 +9,13 @@ import { renderHook } from '@testing-library/react';
 import { Provider, createStore } from 'jotai';
 import type { ReactNode } from 'react';
 
-import { activeTeamIdState, activeTeamTaskState, teamTasksState, timerStatusState } from '@/core/stores';
+import {
+	activeTeamIdState,
+	activeTeamTaskState,
+	organizationTeamsState,
+	teamTasksState,
+	timerStatusState
+} from '@/core/stores';
 import { currentOrganizationState } from '@/core/stores/user/user-organizations';
 import { ETimeLogSource } from '@/core/types/generics/enums/timer';
 import type { ITimerStatus } from '@/core/types/interfaces/timer/timer-status';
@@ -66,6 +72,7 @@ function canRunTimerWithNoTaskFor(organization: { requireTask?: boolean | null }
 	store.set(activeTeamIdState, TEAM_ID);
 	store.set(teamTasksState, [listedTask]);
 	store.set(activeTeamTaskState, null);
+	store.set(organizationTeamsState, [{ id: TEAM_ID, name: TEAM_ID, members: [] }] as never);
 	store.set(timerStatusState, { running: false, lastLog: null } as unknown as ITimerStatus);
 	store.set(currentOrganizationState, organization as never);
 	const wrapper = ({ children }: { children: ReactNode }) => <Provider store={store}>{children}</Provider>;

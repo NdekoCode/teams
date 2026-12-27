@@ -1,5 +1,6 @@
 /** @jest-environment jsdom */
-import { render, screen } from '@testing-library/react';
+import { useState } from 'react';
+import { act, render, screen } from '@testing-library/react';
 import { Provider, createStore, useAtomValue } from 'jotai';
 
 import { activeTeamTaskState, timerStatusState } from '@/core/stores';
@@ -39,8 +40,15 @@ jest.mock('../tasks/task-estimate', () => ({
 		return <div data-testid="estimate">{task?.id ?? 'no task'}</div>;
 	}
 }));
+// The real picker keeps the labels it was first given when it is handed none
 jest.mock('../tasks/task-labels', () => ({
-	TaskLabels: ({ task }: { task: TTask | null }) => <div data-testid="labels">{task?.id ?? 'no task'}</div>
+	TaskLabels: ({ task }: { task: TTask | null }) => {
+		const [heldTaskId, setHeldTaskId] = useState(task?.id);
+		if (task && task.id !== heldTaskId) {
+			setHeldTaskId(task.id);
+		}
+		return <div data-testid="labels">{heldTaskId ?? 'no task'}</div>;
+	}
 }));
 jest.mock('../tasks/task-status', () => ({
 	ActiveTaskStatusDropdown: ({ disabled }: { disabled: boolean }) => (
@@ -66,6 +74,7 @@ function renderCardDuring(timerStatus: object) {
 			<AuthUserTaskInput />
 		</Provider>
 	);
+	return store;
 }
 
 describe('the home task card', () => {
@@ -77,6 +86,17 @@ describe('the home task card', () => {
 		expect(screen.getByTestId('labels').textContent).toBe('no task');
 		expect(screen.getByTestId('status').dataset.disabled).toBe('true');
 		expect(screen.queryByTestId('project')).toBeNull();
+	});
+
+	it('drops the labels of the task shown when a run without a task begins elsewhere, and shows them again after', () => {
+		const store = renderCardDuring(stopped);
+		expect(screen.getByTestId('labels').textContent).toBe(restoredTask.id);
+
+		act(() => store.set(timerStatusState, runWithoutTask as never));
+		expect(screen.getByTestId('labels').textContent).toBe('no task');
+
+		act(() => store.set(timerStatusState, stopped as never));
+		expect(screen.getByTestId('labels').textContent).toBe(restoredTask.id);
 	});
 
 	it.each([

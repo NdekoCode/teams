@@ -41,6 +41,9 @@ export function AuthUserTaskInput({ className }: IClassName) {
 	const isTeamDetailPending = useAtomValue(activeTeamDetailLoadingState);
 	const isResolving = isActiveTaskLoading || isTeamUnknown || isTeamDetailPending;
 	const isActiveTaskPending = !activeTask && isResolving;
+	// The estimate editor and the label picker keep their own state: left mounted as the task goes, the editor stays
+	// open and the labels of the previous task stay shown
+	const taskRowKey = activeTeamTask ? 'task' : 'no-task';
 
 	const timerStart = useTimerTaskStart();
 	const startTimerOn = timerStart.startOn;
@@ -79,7 +82,7 @@ export function AuthUserTaskInput({ className }: IClassName) {
 				renderAboveTasks={renderAboveTasks}
 			/>
 			<TimerTaskStartLayer request={timerStart.request} />
-			<div className={ESTIMATE_ROW_CLASS_NAME}>
+			<div key={taskRowKey} className={ESTIMATE_ROW_CLASS_NAME}>
 				<div className="items-center mb-4 xl:flex lg:mb-0">
 					<span className="pr-2 font-normal text-muted-foreground">{t('common.ESTIMATE')}:</span>
 					<TaskEstimate _task={activeTeamTask} useActiveTeamTaskByDefault={false} />

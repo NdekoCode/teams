@@ -10,6 +10,7 @@ import type { PropsWithChildren } from 'react';
 import { toast } from 'sonner';
 
 import { activeTeamIdState, activeTeamTaskState, organizationTeamsState, timerStatusState } from '@/core/stores';
+import { activeTeamDetailLoadingState } from '@/core/stores/teams/organization-team';
 import { currentOrganizationState } from '@/core/stores/user/user-organizations';
 import { ETimeLogSource } from '@/core/types/generics/enums/timer';
 import { useTimerApi } from './use-timer-api';
@@ -84,11 +85,12 @@ const STARTED: StartAnswer = {
 };
 
 /** Start is pressed with no active task and no task named, for an organization with the given switch. */
-async function pressStartWithoutTask(organization: { requireTask?: boolean } | null) {
+async function pressStartWithoutTask(organization: { requireTask?: boolean } | null, isTeamDetailLoading = false) {
 	const store = createStore();
 	store.set(organizationTeamsState, [{ id: TEAM, name: TEAM, members: [], projects: [] }] as never);
 	store.set(activeTeamIdState, TEAM);
 	store.set(activeTeamTaskState, null);
+	store.set(activeTeamDetailLoadingState, isTeamDetailLoading);
 	store.set(timerStatusState, { running: false, lastLog: null } as never);
 	store.set(currentOrganizationState, organization as never);
 	const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -131,6 +133,13 @@ describe('a start with no task (#3476)', () => {
 		expect(outcome).toBe('blocked');
 		expect(mockStartTimer).not.toHaveBeenCalled();
 		expect(toast.warning).toHaveBeenCalledWith('toasts.timer.NO_TASK', { id: 'timer-no-task' });
+	});
+
+	it('does not go without a task while the active task may still arrive', async () => {
+		const outcome = await pressStartWithoutTask({ requireTask: false }, true);
+
+		expect(outcome).toBe('blocked');
+		expect(mockStartTimer).not.toHaveBeenCalled();
 	});
 
 	it.each([

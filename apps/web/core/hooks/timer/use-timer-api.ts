@@ -16,6 +16,7 @@ import { findTimerPlans } from '@/core/lib/helpers/daily-plan-day';
 import { logErrorInDev } from '@/core/lib/helpers/error-message';
 import { shouldRetryQuery } from '@/core/lib/helpers/retry-utils';
 import { allowsStartWithoutTask, canRunTimerForState } from '@/core/lib/helpers/timer-policy';
+import { isActiveTaskPendingState } from '@/core/stores/timer/active-task-pending';
 import { billableSubjectOf, timerStartProjectId } from '@/core/lib/helpers/team-default-project';
 import { errorReasonKeyOf } from '@/core/lib/utils/error-feedback';
 import { isSessionEnding } from '@/core/lib/auth/handle-unauthorized';
@@ -410,7 +411,7 @@ export function useTimerApi({
 		}: {
 			source: ETimeLogSource;
 			description?: string;
-			taskId?: string;
+			taskId?: string | null;
 		}) => {
 			try {
 				return await timerService.stopTimer({ source, description, taskId });
@@ -809,7 +810,8 @@ export function useTimerApi({
 
 			// Read as the start runs, as the organization may have loaded since the button was drawn
 			const startsWithoutTask = !taskIdToUse;
-			const mayStartWithoutTask = allowsStartWithoutTask(store.get(currentOrganizationState));
+			const isTaskOptional = allowsStartWithoutTask(store.get(currentOrganizationState));
+			const mayStartWithoutTask = isTaskOptional && !store.get(isActiveTaskPendingState);
 			if (startsWithoutTask && !mayStartWithoutTask) {
 				toast.warning(t('toasts.timer.NO_TASK'), { id: 'timer-no-task' });
 				return 'blocked';
@@ -1146,11 +1148,12 @@ export function useTimerApi({
 		}
 		// Tracked after the sync above, so that sync's status read can never put a running timer back
 		const request: Promise<void> = trackTimerCommand(
-			// The run's own task: this browser may have picked another one before the run started elsewhere (#5696)
+			// The run's own task: this browser may have picked another one before the run started elsewhere (#5696).
+			// The API answers null for a run without a task, and the stop passes it on
 			stopTimerMutate({
 				source: runningLog?.source || ETimeLogSource.TEAMS,
 				description: notesAtStop,
-				taskId: runningLog?.taskId ?? undefined
+				taskId: runningLog?.taskId
 			})
 		)
 			.catch((error) => {
