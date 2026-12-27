@@ -6,10 +6,10 @@
     "homepage": "https://ever.team/",
     "repository": {
         "type": "git",
-        "url": "https://github.com/ever-co/ever-teams.git"
+        "url": "https://github.com/ever-co/teams.git"
     },
     "bugs": {
-        "url": "https://github.com/ever-co/ever-teams/issues"
+        "url": "https://github.com/ever-co/teams/issues"
     },
     "private": true,
     "author": {
@@ -267,6 +267,7 @@
             "allowToChangeInstallationDirectory": true,
             "allowElevation": true,
             "installerIcon": "icon.ico",
+            "license": "../../../LICENSE",
             "artifactName": "${name}-${arch}-${version}.${ext}",
             "deleteAppDataOnUninstall": true,
             "menuCategory": true

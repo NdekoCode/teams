@@ -16,7 +16,7 @@ Ever Teams is an **Open Work and Project Management Platform** built as a monore
 
 - Always run commands from the **repository root**.
 - Node.js: **>= 24.x.x** (see `package.json` engines and `.nvmrc`).
-- Primary package manager: **Yarn 1.x** (lockfile: `yarn.lock`).
+- Primary package manager: **Yarn 1.x** (lockfile: `yarn.lock`). There is one lock file for every workspace: the root `yarn.lock`. Yarn 1 ignores a `yarn.lock` inside `apps/*` or `packages/*`, so do not add one there. The only other lock file is `apps/server-web/release/app/yarn.lock`: that folder is outside the workspace and the desktop build installs it on its own.
 - Build orchestration: **Turbo** + **Nx** for workspace management.
 - Scripts should be invoked via `yarn`; avoid calling `npm` or `pnpm`.
 
@@ -182,7 +182,7 @@ apps/web/
 
 ## Authentication
 
-The app supports **magic code** (passwordless), **password**, **social/OAuth**, and **forgot/reset password** auth flows. All auth is powered by the [Gauzy API](https://github.com/ever-co/ever-gauzy).
+The app supports **magic code** (passwordless), **password**, **social/OAuth**, and **forgot/reset password** auth flows. All auth is powered by the [Gauzy API](https://github.com/ever-co/gauzy).
 
 ### Key Auth Files
 
@@ -285,8 +285,8 @@ Before large changes, consult:
 - `README.md` - High-level overview and setup
 - `AGENTS.md` - Cursor agent instructions + Nx MCP tooling
 - **Live Docs**: <https://docs.ever.team/docs/introduction>
-- **Docs Repository**: <https://github.com/ever-co/ever-teams-docs/tree/develop/website/docs>
-- **GitHub**: <https://github.com/ever-co/ever-teams>
+- **Docs Repository**: <https://github.com/ever-co/teams-docs/tree/develop/website/docs>
+- **GitHub**: <https://github.com/ever-co/teams>
 
 <!-- nx configuration start-->
 <!-- Leave the start & end comments to automatically receive updates. -->
