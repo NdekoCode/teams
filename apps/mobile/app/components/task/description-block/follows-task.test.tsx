@@ -74,4 +74,13 @@ describe("the task screen's description, when the page loads another task", () =
 		await loadTask(second);
 		expect(screen.queryByText('common.save')).toBeNull();
 	});
+
+	it('does not keep a draft behind Save when the same task comes back with another description', async () => {
+		await type('<p>Bring the blue paint</p>');
+		expect(screen.getByText('common.save')).toBeTruthy();
+
+		await loadTask({ ...first, description: '<p>Bring the red paint</p>' });
+		expect(mockEditor.initialHtml).toBe('<p>Bring the red paint</p>');
+		expect(screen.queryByText('common.save')).toBeNull();
+	});
 });

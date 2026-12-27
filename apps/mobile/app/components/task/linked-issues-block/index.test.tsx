@@ -33,9 +33,14 @@ jest.mock('../../../services/hooks/features/use-task-linked-issue', () => ({
 	useTaskLinkedIssues: () => ({ createTaskLinkedIssue: mockCreateTaskLinkedIssue, loading: false })
 }));
 jest.mock('./components/task-linked-issue', () => {
-	const { createElement } = jest.requireActual('react');
+	const { createElement, useState } = jest.requireActual('react');
 	const { Text } = jest.requireActual('react-native');
-	return { __esModule: true, default: ({ task }) => createElement(Text, null, task.id) };
+	// As the row does: it reads the relation of its link once, when it mounts
+	const Row = ({ task, issue }) => {
+		const [relation] = useState(issue?.action);
+		return createElement(Text, null, relation ? `${task.id}:${relation}` : task.id);
+	};
+	return { __esModule: true, default: Row };
 });
 jest.mock('./components/create-linked-issue-modal', () => ({
 	__esModule: true,
@@ -84,5 +89,22 @@ describe("a task's linked issues", () => {
 		expect(mockCreateTaskLinkedIssue).toHaveBeenCalledWith(
 			expect.objectContaining({ taskFromId: 'task-3', taskToId: 'task-2' })
 		);
+	});
+
+	it('shows the relation of its own link when two tasks link to the same one', async () => {
+		const linkedBy = (id: string, action: string) => ({
+			...taskOf(id),
+			linkedIssues: [{ id: `link-of-${id}`, action, taskFrom: { id: 'shared' } }]
+		});
+		mockTaskStore.detailedTask = linkedBy('task-1', 'blocks');
+		await render(<RelatedIssues />);
+		expect(screen.getByText('shared:blocks')).toBeTruthy();
+
+		await act(async () => {
+			runInAction(() => {
+				mockTaskStore.detailedTask = linkedBy('task-2', 'clones');
+			});
+		});
+		expect(screen.getByText('shared:clones')).toBeTruthy();
 	});
 });

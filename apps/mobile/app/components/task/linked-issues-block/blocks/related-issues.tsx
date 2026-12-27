@@ -105,7 +105,8 @@ const RelatedIssues = observer(() => {
 			}
 		>
 			{linkedTasks.map(({ task, issue }) => (
-				<TaskLinkedIssue key={task?.id} task={task} issue={issue} relatedTaskModal={true} />
+				// by link, not by task: two tasks can link to the same one with another relation
+				<TaskLinkedIssue key={issue.id} task={task} issue={issue} relatedTaskModal={true} />
 			))}
 		</Accordion>
 	)

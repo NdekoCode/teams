@@ -34,16 +34,13 @@ const DescriptionBlock = observer(() => {
 
 	const { colors, dark } = useAppTheme()
 
-	React.useEffect(() => {
-		setEditorKey((prevKey) => prevKey + 1)
-	}, [colors, task?.description])
-
-	// text typed for one task is never offered to Save on the next one
+	// the editor starts again from the saved description, so Save is never left holding text it no longer shows:
+	// not what was typed for the previous task, nor for a description that has changed since
 	React.useEffect(() => {
 		setEditorKey((prevKey) => prevKey + 1)
 		setHtmlValue("")
 		setActionButtonsVisible(false)
-	}, [task?.id])
+	}, [colors, task?.id, task?.description])
 
 	const handleHtmlChange = (html: string) => {
 		setHtmlValue(html)
