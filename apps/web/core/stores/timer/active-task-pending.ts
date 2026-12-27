@@ -1,13 +1,21 @@
 import { atom } from 'jotai';
 
-import { memberTaskIdOf } from '@/core/lib/utils/task.utils';
+import { activeTaskReadKeyOf, memberTaskIdOf } from '@/core/lib/utils/task.utils';
 import { activeTeamDetailLoadingState, activeTeamState } from '../teams/organization-team';
-import { activeTaskFetchingState, activeTeamTaskState, teamTasksPagesLoadingState } from '../teams/team-tasks';
+import {
+	activeTaskReadState,
+	activeTeamTaskState,
+	tasksByTeamState,
+	teamTasksPagesLoadingState
+} from '../teams/team-tasks';
 import { userState } from '../user/user';
 
 /**
  * Whether the member's active task may still arrive. After a reload it follows the team, the team's detail and the
  * task list, and a Start pressed before then would save the time without the task the member left active.
+ *
+ * A task the list does not hold is read by its id, which only the task card does: on a page without the card it stays
+ * pending, rather than taken for no task.
  */
 export const isActiveTaskPendingState = atom<boolean>((get) => {
 	if (get(activeTeamTaskState)) {
@@ -20,8 +28,16 @@ export const isActiveTaskPendingState = atom<boolean>((get) => {
 	}
 	const userId = get(userState)?.id;
 	const member = activeTeam.members?.find((teamMember) => teamMember.employee?.userId === userId);
-	if (!memberTaskIdOf(member)) {
+	const memberTaskId = memberTaskIdOf(member);
+	if (!memberTaskId) {
 		return false;
 	}
-	return get(teamTasksPagesLoadingState) || get(activeTaskFetchingState);
+	if (get(teamTasksPagesLoadingState)) {
+		return true;
+	}
+	const isInTaskList = get(tasksByTeamState).some((task) => task.id === memberTaskId);
+	if (isInTaskList) {
+		return false;
+	}
+	return get(activeTaskReadState) !== activeTaskReadKeyOf(activeTeam.id, memberTaskId);
 });

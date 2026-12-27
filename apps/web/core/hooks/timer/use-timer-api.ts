@@ -810,14 +810,14 @@ export function useTimerApi({
 
 			// Read as the start runs, as the organization may have loaded since the button was drawn
 			const startsWithoutTask = !taskIdToUse;
-			const isTaskOptional = allowsStartWithoutTask(store.get(currentOrganizationState));
-			const mayStartWithoutTask = isTaskOptional && !store.get(isActiveTaskPendingState);
-			if (startsWithoutTask && !mayStartWithoutTask) {
+			const mayStartWithoutTask = () =>
+				allowsStartWithoutTask(store.get(currentOrganizationState)) && !store.get(isActiveTaskPendingState);
+			if (startsWithoutTask && !mayStartWithoutTask()) {
 				toast.warning(t('toasts.timer.NO_TASK'), { id: 'timer-no-task' });
 				return 'blocked';
 			}
 
-			const billableSubject = billableSubjectOf(taskToUse, activeTeamRef.current, mayStartWithoutTask);
+			const billableSubject = billableSubjectOf(taskToUse, activeTeamRef.current, mayStartWithoutTask());
 			let isBillableToUse: boolean;
 			try {
 				isBillableToUse = await resolveTimerBillable(billableSubject);
@@ -833,6 +833,11 @@ export function useTimerApi({
 			const isSameTeam = activeTeamRef.current?.id === teamIdAtStart;
 			// Or a new workspace began opening during the checks above: the start would land in the workspace it leaves
 			if (!isTaskStillChosen || !isSameTeam || warnIfWorkspaceOpening()) {
+				return 'blocked';
+			}
+			// Asked again after the project read: the organization may have come back requiring a task
+			if (startsWithoutTask && !mayStartWithoutTask()) {
+				toast.warning(t('toasts.timer.NO_TASK'), { id: 'timer-no-task' });
 				return 'blocked';
 			}
 			// Asked again after the awaits above: a workspace may have started opening meanwhile (#5025)

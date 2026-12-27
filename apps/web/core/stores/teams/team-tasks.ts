@@ -12,8 +12,11 @@ export const teamTasksCompleteState = atom<boolean>(false);
 export const teamTasksPagesLoadingState = atom<boolean>(false);
 
 export const activeTeamTaskState = atom<TTask | null>(null);
-/** True while the member's task is read by its id, as the team's task list does not hold it. */
-export const activeTaskFetchingState = atom<boolean>(false);
+/**
+ * The member's own task last read by its id, as the team's task list does not hold it, once that read has ended: see
+ * `activeTaskReadKeyOf`. It outlives the task card that asked for it.
+ */
+export const activeTaskReadState = atom<string | null>(null);
 /**
  * The active task the person has just left on purpose, by leaving the task or closing it. The timer's task-switch stop
  * ends a run on it, as when they switch to another task, while an active task the app empties by itself never stops

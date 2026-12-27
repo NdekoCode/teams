@@ -5,7 +5,13 @@
 import { createStore } from 'jotai';
 
 import { activeTeamDetailLoadingState, organizationTeamsState } from '../teams/organization-team';
-import { activeTaskFetchingState, activeTeamTaskState, teamTasksPagesLoadingState } from '../teams/team-tasks';
+import { activeTaskReadKeyOf } from '@/core/lib/utils/task.utils';
+import {
+	activeTaskReadState,
+	activeTeamTaskState,
+	teamTasksPagesLoadingState,
+	teamTasksState
+} from '../teams/team-tasks';
 import { userState } from '../user/user';
 import { isActiveTaskPendingState } from './active-task-pending';
 
@@ -41,7 +47,20 @@ describe('isActiveTaskPendingState', () => {
 		expect(store.get(isActiveTaskPendingState)).toBe(true);
 
 		store.set(teamTasksPagesLoadingState, false);
-		store.set(activeTaskFetchingState, true);
+		expect(store.get(isActiveTaskPendingState)).toBe(true);
+	});
+
+	it('is over once the list holds the task, which the member may have left since', () => {
+		const store = storeWith(teamWith({ lastWorkedTask: { id: 'task-1' } }));
+		store.set(teamTasksState, [{ id: 'task-1', title: 'Task' }] as never);
+
+		expect(store.get(isActiveTaskPendingState)).toBe(false);
+	});
+
+	it('waits again for the same task in another team, which may accept it', () => {
+		const store = storeWith(teamWith({ activeTaskId: 'task-1' }));
+		store.set(activeTaskReadState, activeTaskReadKeyOf('team-2', 'task-1'));
+
 		expect(store.get(isActiveTaskPendingState)).toBe(true);
 	});
 
@@ -55,6 +74,7 @@ describe('isActiveTaskPendingState', () => {
 
 	it('is over when the task the team names is found nowhere', () => {
 		const store = storeWith(teamWith({ activeTaskId: 'deleted-task' }));
+		store.set(activeTaskReadState, activeTaskReadKeyOf('team-1', 'deleted-task'));
 
 		expect(store.get(isActiveTaskPendingState)).toBe(false);
 	});

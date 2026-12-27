@@ -85,7 +85,11 @@ const STARTED: StartAnswer = {
 };
 
 /** Start is pressed with no active task and no task named, for an organization with the given switch. */
-async function pressStartWithoutTask(organization: { requireTask?: boolean } | null, isTeamDetailLoading = false) {
+async function pressStartWithoutTask(
+	organization: { requireTask?: boolean } | null,
+	isTeamDetailLoading = false,
+	duringProjectRead?: (store: ReturnType<typeof createStore>) => void
+) {
 	const store = createStore();
 	store.set(organizationTeamsState, [{ id: TEAM, name: TEAM, members: [], projects: [] }] as never);
 	store.set(activeTeamIdState, TEAM);
@@ -93,6 +97,10 @@ async function pressStartWithoutTask(organization: { requireTask?: boolean } | n
 	store.set(activeTeamDetailLoadingState, isTeamDetailLoading);
 	store.set(timerStatusState, { running: false, lastLog: null } as never);
 	store.set(currentOrganizationState, organization as never);
+	mockResolveBillable.mockImplementationOnce(async () => {
+		duringProjectRead?.(store);
+		return false;
+	});
 	const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 	const wrapper = ({ children }: PropsWithChildren) => (
 		<QueryClientProvider client={queryClient}>
@@ -113,6 +121,8 @@ async function pressStartWithoutTask(organization: { requireTask?: boolean } | n
 describe('a start with no task (#3476)', () => {
 	beforeEach(() => {
 		mockStartTimer.mockReset();
+		mockResolveBillable.mockReset();
+		mockResolveBillable.mockResolvedValue(false);
 		mockStartTimer.mockResolvedValue(STARTED);
 		jest.mocked(toast.warning).mockClear();
 	});
@@ -140,6 +150,16 @@ describe('a start with no task (#3476)', () => {
 
 		expect(outcome).toBe('blocked');
 		expect(mockStartTimer).not.toHaveBeenCalled();
+	});
+
+	it('does not go without a task when the organization comes back requiring one while the project is read', async () => {
+		const outcome = await pressStartWithoutTask({ requireTask: false }, false, (store) =>
+			store.set(currentOrganizationState, { requireTask: true } as never)
+		);
+
+		expect(outcome).toBe('blocked');
+		expect(mockStartTimer).not.toHaveBeenCalled();
+		expect(toast.warning).toHaveBeenCalledWith('toasts.timer.NO_TASK', { id: 'timer-no-task' });
 	});
 
 	it.each([
