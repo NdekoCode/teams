@@ -7,7 +7,7 @@ import { Item, ManageOrMemberComponent, getNestedValue } from '@/core/components
 import { statusTable } from '../../timesheet/timesheet-action';
 import { ITimeLog } from '@/core/types/interfaces/timer/time-log/time-log';
 import { differenceBetweenHours, formatTimeFromDate, secondsToTime, toDate } from '@/core/lib/helpers/index';
-import { addMinutes, format, isSameDay, parseISO, set } from 'date-fns';
+import { addMinutes, differenceInMinutes, format, isSameDay, parseISO, set } from 'date-fns';
 import { Clock, Spinner } from '@/core/components/icons';
 import { controlRecipe } from '@/core/components/common/input';
 import { TimeField } from '@/core/components/common/time-field';
@@ -36,6 +36,9 @@ interface IEditTaskModalProps {
 	closeModal: () => void;
 	timeLogData: ITimeLog;
 }
+
+/** The shortest entry a changed day or time can give. */
+const MIN_ENTRY_MINUTES = 5;
 
 /**
  * The fields hold whole minutes, the entry holds seconds. A time left alone goes back as it was recorded, or keeps its
@@ -194,21 +197,30 @@ export function EditTaskModal({ isOpen, closeModal, timeLogData }: IEditTaskModa
 			// An end at or before the start is on the next day (a log across local midnight), never before its start.
 			// Chosen from the HH:MM values and built on that day directly: building it on the start day first and then
 			// moving it would carry a daylight-saving shift of the start day into the end time.
-			const endDayOffset = timeRange.endTime <= timeRange.startTime ? 1 : 0;
+			// An entry recorded inside one minute, with both times left alone, still ends on the day it starts.
+			const endsOnStartDay = isStartUntouched && isEndUntouched && !spansMidnight;
+			const endDayOffset = timeRange.endTime <= timeRange.startTime && !endsOnStartDay ? 1 : 0;
 			const enteredEnd = new Date(
 				baseDate.getFullYear(),
 				baseDate.getMonth(),
 				baseDate.getDate() + endDayOffset,
 				...timeRange.endTime.split(':').map(Number)
 			);
-			const startedAt = timeToSend(enteredStart, timeLogData.startedAt, {
+			const keptStart = timeToSend(enteredStart, timeLogData.startedAt, {
 				time: isStartUntouched,
 				entry: areTimesUntouched
 			});
-			const stoppedAt = timeToSend(enteredEnd, timeLogData.stoppedAt, {
+			const keptEnd = timeToSend(enteredEnd, timeLogData.stoppedAt, {
 				time: isEndUntouched,
 				entry: areTimesUntouched
 			});
+			// The fields ask for five minutes: seconds kept from the recording must not make a changed entry shorter
+			const isCutShort =
+				!areTimesUntouched &&
+				differenceInMinutes(enteredEnd, enteredStart) >= MIN_ENTRY_MINUTES &&
+				differenceInMinutes(keptEnd, keptStart) < MIN_ENTRY_MINUTES;
+			const startedAt = isCutShort ? enteredStart : keptStart;
+			const stoppedAt = isCutShort ? enteredEnd : keptEnd;
 			// A time inside a daylight-saving gap (e.g. 02:30 on the spring-forward day) is moved an hour by Date,
 			// which can still put the end at or before the start: refuse it rather than save a reversed log
 			if (stoppedAt.getTime() <= startedAt.getTime()) {
@@ -266,6 +278,7 @@ export function EditTaskModal({ isOpen, closeModal, timeLogData }: IEditTaskModa
 			isStartUntouched,
 			isEndUntouched,
 			areTimesUntouched,
+			spansMidnight,
 			timeLogData.startedAt,
 			timeLogData.stoppedAt,
 			timeLogData.id,
@@ -318,7 +331,7 @@ export function EditTaskModal({ isOpen, closeModal, timeLogData }: IEditTaskModa
 	const getMinEndTime = (): string => {
 		if (!timeRange.startTime) return '00:00';
 		const startDate = parseISO(`2000-01-01T${timeRange.startTime}`);
-		return format(addMinutes(startDate, 5), 'HH:mm');
+		return format(addMinutes(startDate, MIN_ENTRY_MINUTES), 'HH:mm');
 	};
 
 	const taskNumber = timeLogData.task?.taskNumber;

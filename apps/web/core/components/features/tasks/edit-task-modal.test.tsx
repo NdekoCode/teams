@@ -276,6 +276,39 @@ describe('EditTaskModal and the seconds of the recorded times', () => {
 		);
 	});
 
+	it('gives the five minutes the fields show when the kept seconds would make the entry shorter', () => {
+		renderLog(at(9, 0, 50), at(10, 0, 10));
+
+		fireEvent.change(endField(), { target: { value: '09:05' } });
+		submitEditDialog();
+
+		expect(mockUpdateTimeLog).toHaveBeenCalledWith(
+			expect.objectContaining({ startedAt: at(9, 0, 0), stoppedAt: at(9, 5, 0) })
+		);
+	});
+
+	it('never turns an entry inside one minute into a day-long one when it moves to another day', () => {
+		renderLog(at(23, 58, 5), at(23, 58, 50));
+
+		fireEvent.click(screen.getByRole('button', { name: 'pick 12 November' }));
+		submitEditDialog();
+
+		expect(mockUpdateTimeLog).toHaveBeenCalledWith(
+			expect.objectContaining({ startedAt: at(23, 58, 5, 12), stoppedAt: at(23, 58, 50, 12) })
+		);
+	});
+
+	it('moves an entry across midnight with its end on the next day', () => {
+		renderLog(at(23, 50, 20), at(0, 20, 40, 11));
+
+		fireEvent.click(screen.getByRole('button', { name: 'pick 12 November' }));
+		submitEditDialog();
+
+		expect(mockUpdateTimeLog).toHaveBeenCalledWith(
+			expect.objectContaining({ startedAt: at(23, 50, 20, 12), stoppedAt: at(0, 20, 40, 13) })
+		);
+	});
+
 	it('asks for five minutes only once the times of a shorter entry are changed', () => {
 		renderLog(at(9, 0, 0), at(9, 3, 0));
 
